@@ -56,6 +56,9 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
   const [loveLoyaltyCooperate, setLoveLoyaltyCooperate] = useState(3);
   const [loveLoyaltySustain, setLoveLoyaltySustain] = useState(3);
 
+  const [overallSatisfactionStatus, setOverallSatisfactionStatus] = useState<"Satisfied" | "Dissatisfied" | "">("");
+  const [overallSatisfactionLevel, setOverallSatisfactionLevel] = useState<number>(0);
+
   const [improveSuggestions, setImproveSuggestions] = useState<string[]>([]);
   const [improveSuggestionOther, setImproveSuggestionOther] = useState("");
 
@@ -187,8 +190,16 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
         return;
       }
     }
+    if (!overallSatisfactionStatus) {
+      setValidationError(t("กรุณาเลือกคำตอบข้อที่ 21 (มีความพึงพอใจ หรือ ไม่มีความพึงพอใจ)", "Please select an option in Question 21 (Satisfied or Dissatisfied)"));
+      return;
+    }
+    if (!overallSatisfactionLevel || overallSatisfactionLevel < 1 || overallSatisfactionLevel > 5) {
+      setValidationError(t("กรุณาเลือกระดับความพึงพอใจ/ไม่พึงพอใจ (ระดับ 1-5) ในข้อที่ 21", "Please select a level (1-5) in Question 21"));
+      return;
+    }
     if (improveSuggestions.length === 0) {
-      setValidationError(t("กรุณาเลือกข้อเสนอแนะเพื่อพัฒนาอย่างน้อย 1 ข้อ", "Please select at least one improvement suggestion"));
+      setValidationError(t("กรุณาเลือกข้อเสนอแนะเพื่อพัฒนาอย่างน้อย 1 ข้อในข้อที่ 22", "Please select at least one improvement suggestion in Question 22"));
       return;
     }
 
@@ -220,6 +231,8 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
       part2LoveLoyaltyProud: Number(loveLoyaltyProud),
       part2LoveLoyaltyCooperate: Number(loveLoyaltyCooperate),
       part2LoveLoyaltySustain: Number(loveLoyaltySustain),
+      part2OverallSatisfactionStatus: overallSatisfactionStatus,
+      part2OverallSatisfactionLevel: Number(overallSatisfactionLevel),
       part2ImproveSuggestions: improveSuggestions,
       part2ImproveSuggestionOther: improveSuggestions.includes("imp_16") ? improveSuggestionOther : "",
       createdAt: null // Set under DB service dynamically via server timestamp
@@ -284,6 +297,8 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
                 setRecommend("");
                 setAdhere("");
                 setComplaintSubmitted("");
+                setOverallSatisfactionStatus("");
+                setOverallSatisfactionLevel(0);
                 setImproveSuggestions([]);
                 setReceivedInfo([]);
               }}
@@ -1267,10 +1282,180 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
                 </div>
               </div>
 
-              {/* Q21: Suggestions for university improvement */}
+              {/* Q21: Overall Satisfaction with BU Educational Management */}
+              <div className="p-4 bg-slate-50 rounded-xl space-y-3.5 border border-slate-100">
+                <span className="text-xs font-bold text-slate-800 block leading-relaxed">
+                  21. {t(
+                    "นักศึกษามีความพึงพอใจต่อการจัดการศึกษาในภาพรวมของมหาวิทยาลัยกรุงเทพอยู่ในระดับใด (ให้เลือกตอบอย่างใดอย่างหนึ่ง)",
+                    "Overall, how satisfied are you with the quality of education at Bangkok University? (Please select only one)"
+                  )}
+                </span>
+
+                <div className="space-y-3">
+                  {/* Option 1: Satisfied */}
+                  <div
+                    className={`p-3.5 rounded-xl border transition ${
+                      overallSatisfactionStatus === "Satisfied"
+                        ? "bg-orange-50/60 border-[#f97316] shadow-sm"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      id="overall-sat-option-1"
+                      onClick={() => {
+                        if (overallSatisfactionStatus !== "Satisfied") {
+                          setOverallSatisfactionStatus("Satisfied");
+                          setOverallSatisfactionLevel(0);
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 text-left cursor-pointer"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          overallSatisfactionStatus === "Satisfied"
+                            ? "border-[#f97316] bg-[#f97316]"
+                            : "border-slate-300 bg-white"
+                        }`}
+                      >
+                        {overallSatisfactionStatus === "Satisfied" && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        )}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800">
+                        1. {t("มีความพึงพอใจ", "Satisfied")}
+                      </span>
+                    </button>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-3 select-none">
+                      {[
+                        { num: 1, val: 5, th: "มากที่สุด", en: "Most satisfied" },
+                        { num: 2, val: 4, th: "มาก", en: "Very Satisfied" },
+                        { num: 3, val: 3, th: "ปานกลาง", en: "Moderately Satisfied" },
+                        { num: 4, val: 2, th: "น้อย", en: "Satisfied" },
+                        { num: 5, val: 1, th: "น้อยที่สุด", en: "Least Satisfied" },
+                      ].map((item) => {
+                        const isSelected =
+                          overallSatisfactionStatus === "Satisfied" &&
+                          overallSatisfactionLevel === item.val;
+                        return (
+                          <button
+                            key={item.val}
+                            type="button"
+                            id={`overall-sat-yes-${item.val}`}
+                            onClick={() => {
+                              setOverallSatisfactionStatus("Satisfied");
+                              setOverallSatisfactionLevel(item.val);
+                            }}
+                            className={`py-2 px-1.5 flex flex-col items-center justify-center rounded-lg border text-center cursor-pointer transition ${
+                              isSelected
+                                ? "bg-[#f97316] border-[#f97316] text-white shadow-md shadow-orange-100 font-bold"
+                                : overallSatisfactionStatus === "Dissatisfied"
+                                ? "bg-slate-50 border-slate-200 text-slate-400 hover:bg-white hover:text-slate-600"
+                                : "bg-white border-slate-200 text-slate-700 hover:bg-orange-50/50"
+                            }`}
+                          >
+                            <span className="text-[10px] font-bold leading-tight">
+                              {item.num}. {t(item.th, item.en)}
+                            </span>
+                            <span
+                              className={`text-[9px] mt-0.5 ${
+                                isSelected ? "text-orange-100" : "text-slate-400"
+                              }`}
+                            >
+                              {t(`(ระดับ ${item.val})`, `(level ${item.val})`)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Option 2: Dissatisfied */}
+                  <div
+                    className={`p-3.5 rounded-xl border transition ${
+                      overallSatisfactionStatus === "Dissatisfied"
+                        ? "bg-orange-50/60 border-[#f97316] shadow-sm"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      id="overall-sat-option-2"
+                      onClick={() => {
+                        if (overallSatisfactionStatus !== "Dissatisfied") {
+                          setOverallSatisfactionStatus("Dissatisfied");
+                          setOverallSatisfactionLevel(0);
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 text-left cursor-pointer"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          overallSatisfactionStatus === "Dissatisfied"
+                            ? "border-[#f97316] bg-[#f97316]"
+                            : "border-slate-300 bg-white"
+                        }`}
+                      >
+                        {overallSatisfactionStatus === "Dissatisfied" && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        )}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800">
+                        2. {t("ไม่มีความพึงพอใจ", "Dissatisfied")}
+                      </span>
+                    </button>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-3 select-none">
+                      {[
+                        { num: 1, val: 5, th: "มากที่สุด", en: "Extremely dissatisfied" },
+                        { num: 2, val: 4, th: "มาก", en: "Very dissatisfied" },
+                        { num: 3, val: 3, th: "ปานกลาง", en: "Moderately dissatisfied" },
+                        { num: 4, val: 2, th: "น้อย", en: "Slightly dissatisfied" },
+                        { num: 5, val: 1, th: "น้อยที่สุด", en: "Not at all dissatisfied" },
+                      ].map((item) => {
+                        const isSelected =
+                          overallSatisfactionStatus === "Dissatisfied" &&
+                          overallSatisfactionLevel === item.val;
+                        return (
+                          <button
+                            key={item.val}
+                            type="button"
+                            id={`overall-sat-no-${item.val}`}
+                            onClick={() => {
+                              setOverallSatisfactionStatus("Dissatisfied");
+                              setOverallSatisfactionLevel(item.val);
+                            }}
+                            className={`py-2 px-1.5 flex flex-col items-center justify-center rounded-lg border text-center cursor-pointer transition ${
+                              isSelected
+                                ? "bg-[#f97316] border-[#f97316] text-white shadow-md shadow-orange-100 font-bold"
+                                : overallSatisfactionStatus === "Satisfied"
+                                ? "bg-slate-50 border-slate-200 text-slate-400 hover:bg-white hover:text-slate-600"
+                                : "bg-white border-slate-200 text-slate-700 hover:bg-orange-50/50"
+                            }`}
+                          >
+                            <span className="text-[10px] font-bold leading-tight">
+                              {item.num}. {t(item.th, item.en)}
+                            </span>
+                            <span
+                              className={`text-[9px] mt-0.5 ${
+                                isSelected ? "text-orange-100" : "text-slate-400"
+                              }`}
+                            >
+                              {t(`(ระดับ ${item.val})`, `(level ${item.val})`)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Q22: Suggestions for university improvement */}
               <div className="p-4 bg-slate-50 rounded-xl space-y-3.5 border border-slate-100">
                 <label className="text-xs font-bold text-slate-800 block leading-relaxed">
-                  21. {t("ข้อเสนอแนะเพื่อการพัฒนามหาวิทยาลัยให้ดีขึ้น (เลือกตอบได้มากกว่า 1 ข้อ)", "Suggestions for University Improvement (You may select more than one option):")}
+                  22. {t("ข้อเสนอแนะเพื่อการพัฒนามหาวิทยาลัยให้ดีขึ้น (เลือกตอบได้มากกว่า 1 ข้อ)", "Suggestions for University Improvement (You may select more than one option):")}
                 </label>
                 <div className="space-y-2 text-xs pt-1 select-none">
                   {IMPROVE_SUGGESTIONS.map((imp) => (

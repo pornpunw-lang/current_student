@@ -1062,6 +1062,8 @@ export interface StudentResponse {
   part2LoveLoyaltyProud: number; // 1-5
   part2LoveLoyaltyCooperate: number; // 1-5
   part2LoveLoyaltySustain: number; // 1-5
+  part2OverallSatisfactionStatus?: "Satisfied" | "Dissatisfied" | "";
+  part2OverallSatisfactionLevel?: number; // 1-5
   part2ImproveSuggestions: string[];
   part2ImproveSuggestionOther?: string;
   createdAt: any; // Date | Timestamp

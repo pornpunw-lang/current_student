@@ -360,6 +360,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     ];
   };
 
+  // 8b. Overall Satisfaction (Q21)
+  const overallSatisfactionStats = () => {
+    let satisfiedCount = 0;
+    let satisfiedSum = 0;
+    let dissatisfiedCount = 0;
+    let dissatisfiedSum = 0;
+    const satisfiedLevels: { [level: number]: number } = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const dissatisfiedLevels: { [level: number]: number } = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+
+    activeResponses.forEach((r) => {
+      const lvl = Number(r.part2OverallSatisfactionLevel || 0);
+      if (r.part2OverallSatisfactionStatus === "Satisfied") {
+        satisfiedCount++;
+        if (lvl >= 1 && lvl <= 5) {
+          satisfiedSum += lvl;
+          satisfiedLevels[lvl]++;
+        }
+      } else if (r.part2OverallSatisfactionStatus === "Dissatisfied") {
+        dissatisfiedCount++;
+        if (lvl >= 1 && lvl <= 5) {
+          dissatisfiedSum += lvl;
+          dissatisfiedLevels[lvl]++;
+        }
+      }
+    });
+
+    const total = satisfiedCount + dissatisfiedCount;
+    return {
+      total,
+      satisfiedCount,
+      satisfiedAvg: satisfiedCount > 0 ? Number((satisfiedSum / satisfiedCount).toFixed(2)) : 0,
+      dissatisfiedCount,
+      dissatisfiedAvg: dissatisfiedCount > 0 ? Number((dissatisfiedSum / dissatisfiedCount).toFixed(2)) : 0,
+      satisfiedLevels,
+      dissatisfiedLevels,
+      ratioData: [
+        { name: t("มีความพึงพอใจ", "Satisfied"), value: satisfiedCount, color: "#10b981" },
+        { name: t("ไม่มีความพึงพอใจ", "Dissatisfied"), value: dissatisfiedCount, color: "#f43f5e" },
+      ],
+    };
+  };
+
   // 9. Top Improvement Suggestions requested
   const improvementSuggestionsStats = () => {
     const counts: { [key: string]: number } = {};
@@ -517,7 +559,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       "Part 2: Complaint Channels Used", "Part 2: Complaint Channel Other",
       "Part 2: Loyalty - Proud to be BU student (1-5)", "Part 2: Loyalty - Willing to cooperate in activities (1-5)",
       "Part 2: Loyalty - Will sustain reputation (1-5)",
-      "Part 2: Improvements Requested", "Part 2: Improvements Other Specification"
+      "Part 2: Q21 Overall Satisfaction Status", "Part 2: Q21 Overall Satisfaction Level (1-5)",
+      "Part 2: Q22 Improvements Requested", "Part 2: Q22 Improvements Other Specification"
     ];
 
     // Build rows
@@ -558,6 +601,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         res.part2LoveLoyaltyProud,
         res.part2LoveLoyaltyCooperate,
         res.part2LoveLoyaltySustain,
+        res.part2OverallSatisfactionStatus || "",
+        res.part2OverallSatisfactionLevel || "",
         escape(improveStr),
         escape(res.part2ImproveSuggestionOther)
       ];
@@ -1492,11 +1537,11 @@ function doPost(e) {
                           </div>
                         </div>
 
-                        {/* Q20 Strategic growth and improvements suggestions progress bars */}
+                        {/* Q22 Strategic growth and improvements suggestions progress bars */}
                         <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4 md:col-span-6 flex flex-col">
                           <div className="border-b border-slate-55 pb-2">
                             <h4 className="text-xs font-extrabold text-slate-800">
-                              {t("ประเด็นที่เสนอแนะเพื่อพัฒนาสถาบันสูงสุด (Primary Improvement Requests)", "Top Strategic Growth & Improvement Suggestions (Q21)")}
+                              {t("ประเด็นที่เสนอแนะเพื่อพัฒนาสถาบันสูงสุด (Primary Improvement Requests)", "Top Strategic Growth & Improvement Suggestions (Q22)")}
                             </h4>
                           </div>
                           <div className="flex-1 max-h-72 overflow-y-auto pr-2 space-y-3 mt-1 text-xs">
@@ -1522,6 +1567,62 @@ function doPost(e) {
                               })
                             )}
                           </div>
+                        </div>
+
+                        {/* Q21 Overall Satisfaction card */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4 md:col-span-12">
+                          <div className="border-b border-slate-50 pb-2">
+                            <h4 className="text-xs font-extrabold text-slate-800">
+                              {t("ความพึงพอใจต่อการจัดการศึกษาในภาพรวมของมหาวิทยาลัย (Overall Educational Satisfaction - Q21)", "Overall Educational Management Satisfaction (Q21)")}
+                            </h4>
+                          </div>
+                          {(() => {
+                            const stats = overallSatisfactionStats();
+                            if (stats.total === 0) {
+                              return (
+                                <div className="text-center text-slate-400 text-xs py-6">
+                                  {t("ยังไม่มีข้อมูลคำตอบสำหรับข้อ 21", "No responses recorded for Question 21 yet")}
+                                </div>
+                              );
+                            }
+                            return (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                                <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-2.5">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-bold text-emerald-900">1. {t("มีความพึงพอใจ", "Satisfied")}</span>
+                                    <span className="font-mono font-extrabold text-emerald-700">
+                                      {stats.satisfiedCount} {t("คน", "people")} ({Math.round((stats.satisfiedCount / stats.total) * 100)}%) | {t("เฉลี่ย", "Avg")} {stats.satisfiedAvg.toFixed(2)}
+                                    </span>
+                                  </div>
+                                  <div className="grid grid-cols-5 gap-1.5 text-center">
+                                    {[5, 4, 3, 2, 1].map((lvl) => (
+                                      <div key={lvl} className="bg-white p-2 rounded-lg border border-emerald-100">
+                                        <div className="text-[10px] text-slate-500 font-semibold">{t(`ระดับ ${lvl}`, `Lvl ${lvl}`)}</div>
+                                        <div className="font-mono font-bold text-emerald-700 text-sm">{stats.satisfiedLevels[lvl]}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <div className="p-4 rounded-xl bg-rose-50/50 border border-rose-100 space-y-2.5">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-bold text-rose-900">2. {t("ไม่มีความพึงพอใจ", "Dissatisfied")}</span>
+                                    <span className="font-mono font-extrabold text-rose-700">
+                                      {stats.dissatisfiedCount} {t("คน", "people")} ({Math.round((stats.dissatisfiedCount / stats.total) * 100)}%) | {t("เฉลี่ย", "Avg")} {stats.dissatisfiedAvg.toFixed(2)}
+                                    </span>
+                                  </div>
+                                  <div className="grid grid-cols-5 gap-1.5 text-center">
+                                    {[5, 4, 3, 2, 1].map((lvl) => (
+                                      <div key={lvl} className="bg-white p-2 rounded-lg border border-rose-100">
+                                        <div className="text-[10px] text-slate-500 font-semibold">{t(`ระดับ ${lvl}`, `Lvl ${lvl}`)}</div>
+                                        <div className="font-mono font-bold text-rose-700 text-sm">{stats.dissatisfiedLevels[lvl]}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                       </div>

@@ -5,20 +5,13 @@
 
 import React, { useState } from "react";
 import { useLanguage } from "./LanguageContext";
-import { auth, googleProvider, signInWithPopup, isMockFirebase } from "../firebaseConfig";
 import { checkIsAdmin } from "../dbService";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ShieldAlert,
   Lock,
-  LogIn,
   AlertCircle,
   X,
-  UserCheck,
-  Building,
-  KeyRound,
-  CheckCircle2,
-  Sparkles
 } from "lucide-react";
 
 interface AdminLoginModalProps {
@@ -38,44 +31,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   const [customEmail, setCustomEmail] = useState("");
 
   if (!isOpen) return null;
-
-  // Sign in via Google Auth
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    setErrorMessage(null);
-
-    if (isMockFirebase || !auth) {
-      // Mock mode fallback
-      handleDirectSignIn("pornpun.w@bu.ac.th");
-      return;
-    }
-
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      const email = user.email || "";
-
-      const isAdminUser = await checkIsAdmin(email, user.uid);
-      if (!isAdminUser) {
-        await auth.signOut();
-        setErrorMessage(
-          t(
-            "อีเมลนี้ไม่ได้รับสิทธิ์ผู้ดูแลระบบ (เฉพาะเจ้าหน้าที่สำนักประกันคุณภาพ/วิจัยสถาบันเท่านั้น)",
-            "This Google account is not recognized as an authorized Administrator."
-          )
-        );
-        return;
-      }
-
-      onAuthSuccess(user, true);
-      onClose();
-    } catch (error: any) {
-      console.error("Admin sign-in error", error);
-      setErrorMessage(error.message || "Google Authentication Failed");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Direct / Simulation Admin Sign In
   const handleDirectSignIn = async (email: string) => {
@@ -193,39 +148,16 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               </motion.div>
             )}
 
-            {/* Google Sign In Button */}
-            <div>
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={loading}
-                className="w-full py-3 px-4 bg-[#1e293b] hover:bg-slate-900 active:scale-98 disabled:bg-slate-400 text-white font-semibold text-sm rounded-xl cursor-pointer transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2.5"
-              >
-                {loading ? (
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <LogIn className="w-4 h-4 text-orange-400" />
-                    <span>
-                      {isMockFirebase
-                        ? t("เข้าสู่ระบบแอดมิน (บัญชีทดสอบด่วน)", "Fast Admin Access (Test Mode)")
-                        : t("ลงชื่อเข้าใช้ด้วย Google (@bu.ac.th)", "Sign In with BU Google Account")}
-                    </span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-3 text-slate-400 text-[11px] uppercase tracking-wider font-semibold">
-                {t("หรือระบุอีเมลผู้ดูแลระบบ", "Or authorized email")}
-              </span>
-              <div className="flex-grow border-t border-slate-200"></div>
-            </div>
-
             {/* Manual Admin Email Entry */}
-            <div className="space-y-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (customEmail.trim()) {
+                  handleDirectSignIn(customEmail);
+                }
+              }}
+              className="space-y-2 pt-1"
+            >
               <label className="block text-xs font-semibold text-slate-700">
                 {t("อีเมลผู้ดูแลระบบ (Admin Email):", "Admin Email:")}
               </label>
@@ -234,44 +166,20 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   type="email"
                   value={customEmail}
                   onChange={(e) => setCustomEmail(e.target.value)}
-                  placeholder="pornpun.w@bu.ac.th"
+                  placeholder={t("กรอกอีเมลผู้ดูแลระบบ (@bu.ac.th)...", "Enter admin email (@bu.ac.th)...")}
+                  id="admin-email-verify-input"
                   className="flex-1 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800 text-slate-800 placeholder-slate-400"
                 />
                 <button
-                  type="button"
-                  onClick={() => handleDirectSignIn(customEmail)}
+                  type="submit"
                   disabled={loading || !customEmail.trim()}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors flex items-center gap-1.5"
                 >
+                  {loading && <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                   {t("ยืนยัน", "Verify")}
                 </button>
               </div>
-            </div>
-
-            {/* Quick Test Admins Buttons */}
-            <div className="pt-2 border-t border-slate-100">
-              <p className="text-[11px] font-semibold text-slate-500 mb-2">
-                {t("บัญชีผู้ดูแลระบบที่ได้รับอนุญาตในระบบ:", "Registered Authorized Admin Accounts:")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDirectSignIn("pornpun.w@bu.ac.th")}
-                  className="px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#ea580c] text-[11px] font-semibold rounded-lg cursor-pointer transition flex items-center gap-1.5"
-                >
-                  <KeyRound className="w-3 h-3" />
-                  pornpun.w@bu.ac.th
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDirectSignIn("research@bu.ac.th")}
-                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg cursor-pointer transition flex items-center gap-1.5"
-                >
-                  <KeyRound className="w-3 h-3 text-slate-400" />
-                  research@bu.ac.th
-                </button>
-              </div>
-            </div>
+            </form>
           </div>
 
           {/* Footer */}

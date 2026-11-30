@@ -190,7 +190,7 @@ export const StudentWelcomeModal: React.FC<StudentWelcomeModalProps> = ({
                       {t("ความคิดเห็น ข้อร้องเรียน & ข้อเสนอแนะ", "Complaints & Suggestions")}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      {t("ข้อที่ 19 - 21 (ข้อร้องเรียน, ความผูกพันต่อมหาวิทยาลัย, ข้อเสนอแนะพัฒนา)", "Questions 19 - 21 (Complaints, Loyalty, Improvement)")}
+                      {t("ข้อที่ 19 - 22 (ข้อร้องเรียน, ความผูกพัน, ความพึงพอใจภาพรวม, ข้อเสนอแนะพัฒนา)", "Questions 19 - 22 (Complaints, Loyalty, Overall Satisfaction, Improvement)")}
                     </p>
                   </div>
                 </div>
