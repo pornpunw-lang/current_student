@@ -103,16 +103,16 @@ function MainApp() {
   // Render elegant loading splash screen
   if (loadingAuth || loadingQuestions) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center select-none">
+      <div className="min-h-screen bu-canvas-bg flex flex-col items-center justify-center p-6 text-center select-none">
         <motion.div
-          animate={{ scale: [1, 1.05, 1], rotate: [0, 5, -5, 0] }}
-          transition={{ repeat: Infinity, duration: 4 }}
-          className="inline-flex items-center justify-center w-16 h-16 bg-orange-50 border border-orange-200 rounded-full text-[#f97316] mb-4 shadow"
+          animate={{ scale: [1, 1.05, 1], rotate: [0, 4, -4, 0] }}
+          transition={{ repeat: Infinity, duration: 3.5 }}
+          className="inline-flex items-center justify-center w-16 h-16 bu-bg-primary rounded-2xl text-white mb-4 shadow-lg shadow-orange-500/25 ring-4 ring-orange-500/10"
         >
           <GraduationCap className="w-8 h-8" />
         </motion.div>
-        <div className="flex items-center gap-2 text-slate-700 font-semibold text-xs mt-2 font-mono uppercase tracking-wider">
-          <Loader2 className="w-4 h-4 text-[#f97316] animate-spin" />
+        <div className="flex items-center gap-2 text-slate-700 font-semibold text-xs sm:text-sm mt-2 tracking-wide">
+          <Loader2 className="w-4 h-4 text-[#ff5e1a] animate-spin" />
           {t("กำลังเชื่อมต่อระบบแบบประเมินมหาวิทยาลัยกรุงเทพ...", "Loading Bangkok University Survey...")}
         </div>
       </div>
@@ -127,7 +127,7 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 relative selection:bg-orange-500/10 selection:text-orange-600">
+    <div className="min-h-screen bu-canvas-bg relative selection:bg-orange-500/15 selection:text-orange-700">
       
       {/* Dynamic Navigation routing */}
       <AnimatePresence mode="wait">
