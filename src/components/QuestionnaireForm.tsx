@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useLanguage } from "./LanguageContext";
 import { FACULTIES, Question, StudentResponse, RECEIVED_INFO_OPTIONS, RECOMMEND_REASONS, ADHERE_REASONS, COMPLAINT_CHANNELS, IMPROVE_SUGGESTIONS, getProgramsByFaculty } from "../types";
 import { submitResponse } from "../dbService";
@@ -65,13 +65,13 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
 
   const [complaintSubmitted, setComplaintSubmitted] = useState(""); // "" | "Yes" | "No"
   const [complaintDetail, setComplaintDetail] = useState("");
-  const [complaintSatisfaction, setComplaintSatisfaction] = useState(3);
+  const [complaintSatisfaction, setComplaintSatisfaction] = useState(0);
   const [complaintChannels, setComplaintChannels] = useState<string[]>([]);
   const [complaintChannelOther, setComplaintChannelOther] = useState("");
 
-  const [loveLoyaltyProud, setLoveLoyaltyProud] = useState(3);
-  const [loveLoyaltyCooperate, setLoveLoyaltyCooperate] = useState(3);
-  const [loveLoyaltySustain, setLoveLoyaltySustain] = useState(3);
+  const [loveLoyaltyProud, setLoveLoyaltyProud] = useState(0);
+  const [loveLoyaltyCooperate, setLoveLoyaltyCooperate] = useState(0);
+  const [loveLoyaltySustain, setLoveLoyaltySustain] = useState(0);
 
   const [overallSatisfactionStatus, setOverallSatisfactionStatus] = useState<"Satisfied" | "Dissatisfied" | "">("");
   const [overallSatisfactionLevel, setOverallSatisfactionLevel] = useState<number>(0);
@@ -83,17 +83,6 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-
-  // Initialize Rating values for dynamic questions
-  useEffect(() => {
-    if (questions.length > 0) {
-      const initialRatings: { [questionId: string]: number } = {};
-      questions.forEach((q) => {
-        initialRatings[q.id] = 3; // Default intermediate score
-      });
-      setPart1Ratings(initialRatings);
-    }
-  }, [questions]);
 
   // Validation before changing steps
   const validateStep = (nextStep: number): boolean => {
@@ -202,10 +191,18 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
         setValidationError(t("กรุณาระบุข้อร้องเรียนในข้อ 19.1", "Please specify your complaint in Question 19.1"));
         return;
       }
+      if (!complaintSatisfaction || complaintSatisfaction < 1 || complaintSatisfaction > 5) {
+        setValidationError(t("กรุณาเลือกระดับความพึงพอใจต่อการจัดการข้อร้องเรียนในข้อ 19.2", "Please select your satisfaction level in Question 19.2"));
+        return;
+      }
       if (complaintChannels.length === 0) {
         setValidationError(t("กรุณาเลือกช่องทางร้องเรียนอย่างน้อย 1 ข้อในข้อ 19.3", "Please select at least one complaint channel in Question 19.3"));
         return;
       }
+    }
+    if (!loveLoyaltyProud || !loveLoyaltyCooperate || !loveLoyaltySustain) {
+      setValidationError(t("กรุณาเลือกระดับความรักและผูกพันต่อมหาวิทยาลัยให้ครบทั้ง 3 ข้อย่อยในข้อที่ 20", "Please complete all 3 items in Question 20"));
+      return;
     }
     if (!overallSatisfactionStatus) {
       setValidationError(t("กรุณาเลือกคำตอบข้อที่ 21 (มีความพึงพอใจ หรือ ไม่มีความพึงพอใจ)", "Please select an option in Question 21 (Satisfied or Dissatisfied)"));
@@ -316,13 +313,27 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
                 setSubmitted(false);
                 setFaculty("");
                 setProgram("");
+                setPart1Ratings({});
+                setReceivedInfo([]);
+                setReceivedInfoOther("");
                 setRecommend("");
+                setRecommendReasons([]);
+                setRecommendNoReason("");
                 setAdhere("");
+                setAdhereReasons([]);
+                setAdhereNoReason("");
                 setComplaintSubmitted("");
+                setComplaintDetail("");
+                setComplaintSatisfaction(0);
+                setComplaintChannels([]);
+                setComplaintChannelOther("");
+                setLoveLoyaltyProud(0);
+                setLoveLoyaltyCooperate(0);
+                setLoveLoyaltySustain(0);
                 setOverallSatisfactionStatus("");
                 setOverallSatisfactionLevel(0);
                 setImproveSuggestions([]);
-                setReceivedInfo([]);
+                setImproveSuggestionOther("");
               }}
               className="w-full py-3 px-4 bu-bg-primary hover:brightness-105 text-white font-bold text-xs sm:text-sm rounded-xl cursor-pointer transition shadow-md shadow-orange-500/20"
               id="renew-survey-btn"
@@ -1246,12 +1257,14 @@ export const QuestionnaireForm: React.FC<QuestionnaireFormProps> = ({
                           );
                         })}
                       </div>
-                      <div className="text-xs text-slate-600 font-medium">
-                        ({complaintSatisfaction} / 5) — {t(
-                          complaintSatisfaction === 5 ? "มากที่สุด" : complaintSatisfaction === 4 ? "มาก" : complaintSatisfaction === 3 ? "ปานกลาง" : complaintSatisfaction === 2 ? "น้อย" : "น้อยที่สุด",
-                          complaintSatisfaction === 5 ? "Most Satisfied" : complaintSatisfaction === 4 ? "Very" : complaintSatisfaction === 3 ? "Moderate" : complaintSatisfaction === 2 ? "Low" : "Least"
-                        )}
-                      </div>
+                      {complaintSatisfaction > 0 && (
+                        <div className="text-xs text-slate-600 font-medium">
+                          ({complaintSatisfaction} / 5) — {t(
+                            complaintSatisfaction === 5 ? "มากที่สุด" : complaintSatisfaction === 4 ? "มาก" : complaintSatisfaction === 3 ? "ปานกลาง" : complaintSatisfaction === 2 ? "น้อย" : "น้อยที่สุด",
+                            complaintSatisfaction === 5 ? "Most Satisfied" : complaintSatisfaction === 4 ? "Very" : complaintSatisfaction === 3 ? "Moderate" : complaintSatisfaction === 2 ? "Low" : "Least"
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* 19.3: Channels Checklist */}

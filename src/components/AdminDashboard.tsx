@@ -25,8 +25,9 @@ import {
 } from "recharts";
 import {
   Download, Plus, Trash2, Edit3, AlertTriangle, Users, BookOpen, Settings, LogOut,
-  Sparkles, CheckCircle, RefreshCw, Mail, ShieldAlert, GraduationCap, BarChart2
+  Sparkles, CheckCircle, RefreshCw, Mail, ShieldAlert, GraduationCap, BarChart2, FileText
 } from "lucide-react";
+import { InstitutionalReportView } from "./InstitutionalReportView";
 
 interface AdminDashboardProps {
   questions: Question[];
@@ -42,7 +43,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLogout,
 }) => {
   const { lang, t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<"analytics" | "questions" | "settings">("analytics");
+  const [activeTab, setActiveTab] = useState<"analytics" | "report" | "questions" | "settings">("analytics");
   const [responses, setResponses] = useState<StudentResponse[]>([]);
   const [loadingResponses, setLoadingResponses] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -715,10 +716,10 @@ function doPost(e) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-slate-50 print:bg-white flex flex-col font-sans transition-colors duration-300">
       
       {/* Top Admin Bar */}
-      <header className="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 shadow-md">
+      <header className="print:hidden bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 shadow-md">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-[#f97316] flex items-center justify-center text-white font-black shadow-inner">
             BU
@@ -755,10 +756,11 @@ function doPost(e) {
       </header>
 
       {/* Subheader tabs below header */}
-      <div className="bg-slate-900 border-b border-slate-800 px-6 py-2">
-        <div className="bg-black/20 w-fit px-1 py-1 rounded-lg flex gap-1">
+      <div className="print:hidden bg-slate-900 border-b border-slate-800 px-6 py-2">
+        <div className="bg-black/20 w-fit px-1 py-1 rounded-lg flex flex-wrap gap-1">
           {[
             { id: "analytics", label: t("📊 ผลการสำรวจ & สถิติ", "📊 Survey Analytics"), icon: BarChart2 },
+            { id: "report", label: t("📄 ออกรายงานวิจัยสถาบัน", "📄 Institutional Report"), icon: FileText },
             { id: "questions", label: t("📝 จัดการข้อถาม Part 1", "📝 Manage Part 1 Questions"), icon: BookOpen },
             { id: "settings", label: t("⚙️ ตั้งค่าความปลอดภัย & SMTP", "⚙️ Security & SMTP config"), icon: Settings }
           ].map((tab) => {
@@ -783,8 +785,18 @@ function doPost(e) {
       </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+      <main className="flex-1 p-6 print:p-0 max-w-7xl print:max-w-none w-full mx-auto space-y-6">
         <AnimatePresence mode="wait">
+          {/* Tab: INSTITUTIONAL REPORT */}
+          {activeTab === "report" && (
+            <InstitutionalReportView
+              key="institutional-report"
+              questions={questions}
+              responses={responses}
+              loading={loadingResponses}
+            />
+          )}
+
           {/* Tab: ANALYTICS PANEL */}
           {activeTab === "analytics" && (
             <div className="space-y-6">
@@ -847,12 +859,21 @@ function doPost(e) {
                   </div>
                 </div>
 
-                {/* Exporter Section Inside Filter Bar */}
-                <div className="shrink-0 flex items-end">
+                {/* Exporter & Report Shortcut Section Inside Filter Bar */}
+                <div className="shrink-0 flex flex-wrap items-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("report")}
+                    id="open-report-builder-btn"
+                    className="w-full sm:w-auto h-11 flex items-center justify-center gap-2 py-2 px-4 bu-bg-primary hover:opacity-95 text-white font-bold text-xs rounded-xl cursor-pointer transition shadow"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    {t("ตัวอย่าง / ออกรายงานวิจัยสถาบัน", "Institutional Report")}
+                  </button>
                   <button
                     onClick={handleExportCSV}
                     id="export-csv-btn"
-                    className="w-full md:w-auto h-11 flex items-center justify-center gap-2 py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer transition shadow"
+                    className="w-full sm:w-auto h-11 flex items-center justify-center gap-2 py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer transition shadow"
                   >
                     <Download className="w-3.5 h-3.5" />
                     {t("ส่งออกข้อมูล (Export CSV)", "Export CSV")}
