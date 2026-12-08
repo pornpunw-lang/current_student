@@ -34,8 +34,10 @@ import {
   HeartHandshake,
   Eye,
   Database,
+  GitCompareArrows,
 } from "lucide-react";
 import { generateSampleReportResponses } from "../utils/sampleReportData";
+import { ComparativeReport2567_2568 } from "./ComparativeReport2567_2568";
 
 interface InstitutionalReportViewProps {
   questions: Question[];
@@ -148,6 +150,7 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
 }) => {
   const { lang, t } = useLanguage();
 
+  const [reportSeries, setReportSeries] = useState<"compare_67_68" | "live_69">("compare_67_68");
   const [reportScope, setReportScope] = useState<"executive" | "faculty">("executive");
   const [selectedFaculty, setSelectedFaculty] = useState<string>(FACULTIES[0].th);
   const [selectedProgram, setSelectedProgram] = useState<string>("all");
@@ -852,19 +855,72 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
     showToast(t("ส่งออกรายงานฉบับ Word (.doc) เรียบร้อยแล้ว", "Word (.doc) report downloaded."));
   };
 
+  const seriesSwitcher = (
+    <div className="print:hidden bg-white rounded-2xl border border-slate-200 p-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => setReportSeries("compare_67_68")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition ${
+            reportSeries === "compare_67_68"
+              ? "bg-slate-900 text-white shadow-sm"
+              : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <GitCompareArrows className="w-4 h-4 text-[#f97316]" />
+          {t(
+            "รายงานเปรียบเทียบ 2567–2568 (ข้อมูลจริง CSV)",
+            "2567–2568 Comparative Report (Verified CSV)"
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setReportSeries("live_69")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition ${
+            reportSeries === "live_69"
+              ? "bg-slate-900 text-white shadow-sm"
+              : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <FileText className="w-4 h-4 text-indigo-400" />
+          {t(
+            "รายงานปีการศึกษา 2569 (แบบสอบถามออนไลน์ / ตัวอย่าง)",
+            "AY 2569 Live & Sample Survey Report"
+          )}
+        </button>
+      </div>
+      <div className="text-[11px] text-slate-500 px-2 font-medium">
+        {preparingUnit}
+      </div>
+    </div>
+  );
+
+  if (reportSeries === "compare_67_68") {
+    return (
+      <div className="space-y-5">
+        {seriesSwitcher}
+        <ComparativeReport2567_2568 />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-100 p-16 text-center space-y-3 shadow-sm">
-        <div className="w-8 h-8 border-2 border-[#f97316] border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p className="text-sm text-slate-500 font-medium">
-          {t("กำลังประมวลผลข้อมูลเพื่อสร้างรายงานวิจัยสถาบัน...", "Compiling institutional research report data...")}
-        </p>
+      <div className="space-y-5">
+        {seriesSwitcher}
+        <div className="bg-white rounded-2xl border border-slate-100 p-16 text-center space-y-3 shadow-sm">
+          <div className="w-8 h-8 border-2 border-[#f97316] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-sm text-slate-500 font-medium">
+            {t("กำลังประมวลผลข้อมูลเพื่อสร้างรายงานวิจัยสถาบัน...", "Compiling institutional research report data...")}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {seriesSwitcher}
       {/* Inline notification banner */}
       {exportStatus && (
         <div className="print:hidden bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm">
